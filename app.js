@@ -79,13 +79,18 @@ function fmtDate(ms) {
   return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]})`;
 }
 
-// datetime-local 입력값 <-> ms
-function toInputValue(ms) {
+// date 입력값 (YYYY-MM-DD)
+function toDateValue(ms) {
   const d = new Date(ms);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${fmtTime(ms)}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-const fromInputValue = value => new Date(value).getTime();
+// 날짜(YYYY-MM-DD) + 시각(HH:MM) → ms
+function atTime(dateValue, timeValue) {
+  const [y, mo, d] = dateValue.split('-').map(Number);
+  const [h, mi] = timeValue.split(':').map(Number);
+  return new Date(y, mo - 1, d, h, mi).getTime();
+}
 
 // ---------- 화면 그리기 ----------
 
@@ -132,10 +137,13 @@ function renderSleepControl(now) {
     box.innerHTML = `
       <p class="sleeping-info muted">${fmtTime(state.current)}부터 자는 중
         <strong>${fmtDuration(now - state.current)}</strong></p>
-      <button class="big wake" id="wake-btn">☀️ 일어났어요</button>
+      <button class="big wake" id="wake-btn">☀️ 지금 일어났어요</button>
+      <button class="link cancel" id="finish-btn">일어난 시각 직접 입력</button>
       <button class="link cancel" id="cancel-btn">잘못 눌렀어요 (취소)</button>`;
   } else {
-    box.innerHTML = '<button class="big sleep" id="sleep-btn">🌙 잠들어요</button>';
+    box.innerHTML = `
+      <button class="big sleep" id="sleep-btn">🌙 지금 잠들어요</button>
+      <button class="big secondary" id="add-btn">✏️ 잔 시간 기록하기</button>`;
   }
 }
 
@@ -187,36 +195,72 @@ function render() {
 
 // ---------- 추가/수정 창 ----------
 
+// 입력 창 모드: 'new'(사후 기록) / 'edit'(기존 기록 수정) / 'finish'(자는 중 → 일어난 시각 입력)
+let editorMode = 'new';
 let editingId = null;
 
-function openEditor(session) {
+function openEditor(mode, session) {
+  editorMode = mode;
   editingId = session ? session.id : null;
   const now = Date.now();
-  $('edit-title').textContent = session ? '기록 수정' : '직접 입력';
-  $('edit-start').value = toInputValue(session ? session.start : now - 60 * 60 * 1000);
-  $('edit-end').value = toInputValue(session ? session.end : now);
-  $('edit-delete').hidden = !session;
+  const titles = { new: '잔 시간 기록', edit: '기록 수정', finish: '일어난 시각 입력' };
+  let start = now - 60 * 60 * 1000;
+  let end = now;
+  if (mode === 'edit') ({ start, end } = session);
+  if (mode === 'finish') start = state.current;
+
+  $('edit-title').textContent = titles[mode];
+  $('edit-start').value = fmtTime(start);
+  $('edit-end').value = fmtTime(end);
+  $('edit-date').value = toDateValue(end);
+  $('edit-start').disabled = mode === 'finish'; // 잠든 시각은 버튼 누른 시각 그대로
+  $('edit-delete').hidden = mode !== 'edit';
   $('edit-error').textContent = '';
+  updatePreview();
   $('edit-dialog').showModal();
 }
 
+// 입력값 → { start, end }. 잠든 시각이 일어난 시각보다 늦으면 전날 잠든 것.
+function readEditor() {
+  const date = $('edit-date').value;
+  const startTime = $('edit-start').value;
+  const endTime = $('edit-end').value;
+  if (!date || !startTime || !endTime) return null;
+  const end = atTime(date, endTime);
+  if (editorMode === 'finish') return { start: state.current, end };
+  let start = atTime(date, startTime);
+  if (start >= end) start = atTime(toDateValue(addDays(startOfDay(end), -1)), startTime);
+  return { start, end };
+}
+
+function updatePreview() {
+  const r = readEditor();
+  $('edit-preview').textContent = r && r.end > r.start
+    ? `${fmtDate(r.start)} ${fmtTime(r.start)} → ${fmtDate(r.end)} ${fmtTime(r.end)} · ${fmtDuration(r.end - r.start)}`
+    : '';
+}
+
+['edit-start', 'edit-end', 'edit-date'].forEach(id => $(id).addEventListener('input', updatePreview));
+
 $('edit-form').addEventListener('submit', e => {
-  const start = fromInputValue($('edit-start').value);
-  const end = fromInputValue($('edit-end').value);
+  const r = readEditor();
   let error = '';
-  if (!(end > start)) error = '일어난 시각이 잠든 시각보다 늦어야 해요.';
-  else if (end - start > DAY_MS) error = '한 번에 24시간 넘게 잘 수는 없어요.';
-  else if (end > Date.now() + 60000) error = '미래 시각은 넣을 수 없어요.';
-  else if (overlaps(start, end, editingId)) error = '다른 기록과 시간이 겹쳐요.';
+  if (!r) error = '시각을 모두 넣어 주세요.';
+  else if (!(r.end > r.start)) error = '일어난 시각이 잠든 시각보다 늦어야 해요.';
+  else if (r.end - r.start > DAY_MS) error = '한 번에 24시간 넘게 잘 수는 없어요.';
+  else if (r.end > Date.now() + 60000) error = '아직 안 온 시각이에요. 날짜를 확인해 주세요.';
+  else if (overlaps(r.start, r.end, editingId)) error = '다른 기록과 시간이 겹쳐요.';
   if (error) {
     e.preventDefault();
     $('edit-error').textContent = error;
     return;
   }
-  if (editingId) {
+  const { start, end } = r;
+  if (editorMode === 'edit') {
     Object.assign(state.sessions.find(s => s.id === editingId), { start, end });
   } else {
     state.sessions.push({ id: crypto.randomUUID(), start, end });
+    if (editorMode === 'finish') state.current = null;
   }
   save();
 });
@@ -250,21 +294,23 @@ document.addEventListener('click', e => {
       save();
     }
   } else if (target.closest('#add-btn')) {
-    openEditor(null);
+    openEditor('new');
+  } else if (target.closest('#finish-btn')) {
+    openEditor('finish');
   } else if (target.closest('.days .head')) {
     const list = target.closest('.days .head').nextElementSibling;
     list.hidden = !list.hidden;
   } else if (target.closest('.sessions li[data-id]')) {
     const id = target.closest('li').dataset.id;
     if (id === 'current') return; // 자는 중인 구간은 "일어났어요"로 끝낸다
-    openEditor(state.sessions.find(s => s.id === id));
+    openEditor('edit', state.sessions.find(s => s.id === id));
   }
 });
 
 // ---------- 백업 ----------
 
 $('export-btn').addEventListener('click', async () => {
-  const name = `sleeplog-${toInputValue(Date.now()).slice(0, 10)}.json`;
+  const name = `sleeplog-${toDateValue(Date.now())}.json`;
   const file = new File([JSON.stringify(state, null, 2)], name, { type: 'application/json' });
   // 아이폰은 공유 시트(파일에 저장, 메시지 등)로, 안 되면 다운로드로
   if (navigator.canShare && navigator.canShare({ files: [file] })) {

@@ -69,6 +69,7 @@ button, .button {
 }
 .big.sleep { background: var(--sleep); }
 .big.wake { background: var(--wake); color: #3a2a00; }
+.big.secondary { background: var(--line); margin-top: 10px; font-size: 18px; padding: 16px; }
 .sleeping-info { text-align: center; margin: 0 0 12px; }
 .sleeping-info strong { display: block; font-size: 28px; margin-top: 4px; }
 .cancel { display: block; margin: 10px auto 0; color: var(--muted); }
@@ -142,4 +143,8 @@ dialog input {
   color-scheme: dark;
 }
 dialog .row { margin-top: 18px; }
+.times { display: flex; gap: 10px; }
+.times label { flex: 1; }
+.times input { font-size: 22px; text-align: center; }
+.preview { margin: 14px 0 0; padding: 10px; border-radius: 10px; background: var(--bg); text-align: center; }
 .error { color: var(--danger); font-size: 14px; min-height: 1em; margin: 10px 0 0; }

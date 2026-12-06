@@ -1,5 +1,5 @@
 // 오프라인용 캐시. 파일을 고치면 CACHE 버전을 올린다.
-const CACHE = 'sleeplog-v1';
+const CACHE = 'sleeplog-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

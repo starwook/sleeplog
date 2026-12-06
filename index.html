@@ -26,10 +26,7 @@
 
     <!-- 오늘 타임라인 -->
     <section class="card">
-      <div class="row">
-        <h2>오늘</h2>
-        <button class="link" id="add-btn">+ 직접 입력</button>
-      </div>
+      <h2>오늘</h2>
       <div id="today-timeline"></div>
       <ul class="sessions" id="today-sessions"></ul>
     </section>
@@ -57,9 +54,13 @@
   <!-- 기록 추가/수정 -->
   <dialog id="edit-dialog">
     <form method="dialog" id="edit-form">
-      <h2 id="edit-title">수면 기록</h2>
-      <label>잠든 시각<input type="datetime-local" id="edit-start" required></label>
-      <label>일어난 시각<input type="datetime-local" id="edit-end" required></label>
+      <h2 id="edit-title">잔 시간 기록</h2>
+      <div class="times">
+        <label>잠든 시각<input type="time" id="edit-start" required></label>
+        <label>일어난 시각<input type="time" id="edit-end" required></label>
+      </div>
+      <label>일어난 날<input type="date" id="edit-date" required></label>
+      <p class="preview" id="edit-preview"></p>
       <p class="error" id="edit-error"></p>
       <div class="row gap">
         <button type="button" class="danger" id="edit-delete">삭제</button>
