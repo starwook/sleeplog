@@ -57,6 +57,17 @@ function overlaps(start, end, exceptId) {
   return state.sessions.some(s => s.id !== exceptId && start < s.end && end > s.start);
 }
 
+// 버튼으로 잰 잠을 저장. 이미 있는 기록과 겹치면 같은 잠을 두 번 적은 것이므로 하나로 합친다.
+function addMerged(start, end) {
+  const overlapping = state.sessions.filter(s => start < s.end && end > s.start);
+  overlapping.forEach(s => {
+    start = Math.min(start, s.start);
+    end = Math.max(end, s.end);
+  });
+  state.sessions = state.sessions.filter(s => !overlapping.includes(s));
+  state.sessions.push({ id: crypto.randomUUID(), start, end });
+}
+
 // ---------- 표시 형식 ----------
 
 const pad = n => String(n).padStart(2, '0');
@@ -249,7 +260,8 @@ $('edit-form').addEventListener('submit', e => {
   else if (!(r.end > r.start)) error = '일어난 시각이 잠든 시각보다 늦어야 해요.';
   else if (r.end - r.start > DAY_MS) error = '한 번에 24시간 넘게 잘 수는 없어요.';
   else if (r.end > Date.now() + 60000) error = '아직 안 온 시각이에요. 날짜를 확인해 주세요.';
-  else if (overlaps(r.start, r.end, editingId)) error = '다른 기록과 시간이 겹쳐요.';
+  // 직접 입력·수정은 겹치면 막는다 (잘못 넣은 것일 수 있음). 자는 중 끝내기는 버튼과 같게 합친다.
+  else if (editorMode !== 'finish' && overlaps(r.start, r.end, editingId)) error = '다른 기록과 시간이 겹쳐요.';
   if (error) {
     e.preventDefault();
     $('edit-error').textContent = error;
@@ -258,9 +270,11 @@ $('edit-form').addEventListener('submit', e => {
   const { start, end } = r;
   if (editorMode === 'edit') {
     Object.assign(state.sessions.find(s => s.id === editingId), { start, end });
+  } else if (editorMode === 'finish') {
+    addMerged(start, end);
+    state.current = null;
   } else {
     state.sessions.push({ id: crypto.randomUUID(), start, end });
-    if (editorMode === 'finish') state.current = null;
   }
   save();
 });
@@ -286,7 +300,7 @@ document.addEventListener('click', e => {
     const start = state.current;
     const end = Date.now();
     state.current = null;
-    if (end - start >= 60000) state.sessions.push({ id: crypto.randomUUID(), start, end });
+    if (end - start >= 60000) addMerged(start, end);
     save();
   } else if (target.closest('#cancel-btn')) {
     if (confirm('지금 자는 중 기록을 취소할까요?')) {
