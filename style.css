@@ -1,0 +1,145 @@
+/* 밤에 주로 보는 앱이라 어두운 테마 하나만 쓴다 */
+:root {
+  --bg: #14162b;
+  --card: #1e2140;
+  --line: #2c3060;
+  --text: #eef0ff;
+  --muted: #9aa0c8;
+  --accent: #8b9cff;
+  --sleep: #6f7dff;
+  --wake: #ffcf6b;
+  --danger: #ff7a8a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px);
+}
+
+h2 { font-size: 17px; margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+.muted { color: var(--muted); margin: 0; }
+.small { font-size: 13px; margin: 6px 0 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; }
+.gap { gap: 8px; justify-content: flex-start; }
+.spacer { flex: 1; }
+
+/* 오늘 요약 */
+.today { text-align: center; padding: 16px 0 20px; }
+.total { font-size: 44px; font-weight: 700; margin: 6px 0; }
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+/* 버튼 */
+button, .button {
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  color: var(--text);
+  cursor: pointer;
+}
+.primary { background: var(--accent); color: #10123a; font-weight: 600; }
+.secondary { background: var(--line); }
+.danger { background: transparent; color: var(--danger); padding-left: 0; }
+.link { background: none; color: var(--accent); padding: 4px 0; }
+
+.big {
+  width: 100%;
+  padding: 20px;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 16px;
+}
+.big.sleep { background: var(--sleep); }
+.big.wake { background: var(--wake); color: #3a2a00; }
+.sleeping-info { text-align: center; margin: 0 0 12px; }
+.sleeping-info strong { display: block; font-size: 28px; margin-top: 4px; }
+.cancel { display: block; margin: 10px auto 0; color: var(--muted); }
+
+/* 0~24시 타임라인 막대 */
+.timeline {
+  position: relative;
+  height: 28px;
+  background: var(--bg);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.timeline.mini { height: 12px; margin-top: 8px; border-radius: 4px; }
+.block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--sleep);
+  min-width: 2px;
+}
+.block.ongoing { background: repeating-linear-gradient(45deg, var(--sleep) 0 6px, var(--accent) 6px 12px); }
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* 구간 목록 */
+.sessions li {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.sessions li:last-child { border-bottom: 0; }
+.sessions .empty { color: var(--muted); cursor: default; justify-content: center; }
+.note { color: var(--muted); font-size: 12px; margin-left: 4px; }
+
+/* 날짜별 기록 */
+.days li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.days li:last-child { border-bottom: 0; }
+.days .head { cursor: pointer; }
+.days .sessions { margin-top: 6px; }
+.days .sessions li { padding: 8px 0; font-size: 14px; }
+
+/* 입력 창 */
+dialog {
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  width: min(92vw, 420px);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+dialog label { display: block; margin-top: 14px; color: var(--muted); font-size: 14px; }
+dialog input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color-scheme: dark;
+}
+dialog .row { margin-top: 18px; }
+.error { color: var(--danger); font-size: 14px; min-height: 1em; margin: 10px 0 0; }
